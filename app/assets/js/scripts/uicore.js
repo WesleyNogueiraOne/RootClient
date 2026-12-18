@@ -26,7 +26,12 @@ window.eval = global.eval = function () {
 }
 
 // Display warning when devtools window is opened.
+// O log do Minecraft só é copiado pro console com o DevTools aberto (ver processbuilder):
+// copiar cada linha o tempo todo gasta CPU e memória à toa. O log completo fica em logs/latest.log.
+window.rcDevtoolsOpen = remote.getCurrentWebContents().isDevToolsOpened()
+remote.getCurrentWebContents().on('devtools-closed', () => { window.rcDevtoolsOpen = false })
 remote.getCurrentWebContents().on('devtools-opened', () => {
+    window.rcDevtoolsOpen = true
     console.log('%cPARE!', 'color: #c98a3f; -webkit-text-stroke: 2px #21160a; font-size: 56px; font-weight: bold')
     console.log('%cSe alguém pediu pra você colar algo aqui, é golpe. Isso pode dar acesso à sua conta.', 'font-size: 15px')
     console.log('%cSe não sabe exatamente o que está fazendo, feche esta janela.', 'font-size: 15px')

@@ -838,11 +838,37 @@ async function dlAsync(login = true) {
         const nick = String(authUser.displayName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         const SERVER_JOINED_REGEX = new RegExp(`\\[CHAT\\] ${nick} joined the game|: Loaded \\d+ advancements`)
 
+        // Minimiza o launcher quando o jogo abre (opção em Jogo > Ao iniciar) e devolve quando fecha.
+        // Minimizado, o Chromium para de desenhar a janela: sobra CPU/GPU pro Minecraft.
+        let minimizedForGame = false
+        const minimizeForGame = () => {
+            try {
+                if(!ConfigManager.getMinimizeOnLaunch()) return
+                const win = remote.getCurrentWindow()
+                if(win.isMinimized()) return
+                win.minimize()
+                minimizedForGame = true
+            } catch(e) { loggerLaunchSuite.warn('Não deu pra minimizar o launcher:', e) }
+        }
+        const restoreAfterGame = () => {
+            if(!minimizedForGame) return
+            minimizedForGame = false
+            try {
+                // se a pessoa já abriu o launcher no meio do jogo, não mexe
+                const win = remote.getCurrentWindow()
+                if(win.isMinimized()){
+                    win.restore()
+                    win.focus()
+                }
+            } catch(e) { loggerLaunchSuite.warn('Não deu pra restaurar o launcher:', e) }
+        }
+
         let loadCompleted = false
         const onLoadComplete = () => {
             if(loadCompleted) return
             loadCompleted = true
             toggleLaunchArea(false)
+            minimizeForGame()
             if(hasRPC){
                 DiscordWrapper.updateDetails(Lang.queryJS('landing.discord.loading'))
                 proc.stdout.on('data', gameStateChange)
@@ -912,6 +938,7 @@ async function dlAsync(login = true) {
             // Se o jogo fechar antes de ser detectado (crash, fechado cedo),
             // libera o botão em vez de deixar "preparando" pra sempre.
             proc.on('close', () => {
+                restoreAfterGame()
                 if(window.rcBancada) window.rcBancada.render()
                 if(!loadCompleted){
                     loadCompleted = true

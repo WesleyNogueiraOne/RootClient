@@ -85,7 +85,8 @@ const DEFAULT_CONFIG = {
             resHeight: 720,
             fullscreen: false,
             autoConnect: true,
-            launchDetached: true
+            launchDetached: true,
+            minimizeOnLaunch: true
         },
         launcher: {
             allowPrerelease: false,
@@ -794,6 +795,24 @@ exports.getLaunchDetached = function(def = false){
  */
 exports.setLaunchDetached = function(launchDetached){
     config.settings.game.launchDetached = launchDetached
+}
+
+/**
+ * Minimizar o launcher quando o jogo termina de abrir (e voltar quando o jogo fecha).
+ * Minimizado, o Chromium para de desenhar a janela e segura os timers: sobra CPU/GPU pro Minecraft.
+ *
+ * @param {boolean} def Optional. If true, the default value will be returned.
+ * @returns {boolean}
+ */
+exports.getMinimizeOnLaunch = function(def = false){
+    return !def ? config.settings.game.minimizeOnLaunch : DEFAULT_CONFIG.settings.game.minimizeOnLaunch
+}
+
+/**
+ * @param {boolean} minimizeOnLaunch
+ */
+exports.setMinimizeOnLaunch = function(minimizeOnLaunch){
+    config.settings.game.minimizeOnLaunch = minimizeOnLaunch
 }
 
 // Launcher Settings

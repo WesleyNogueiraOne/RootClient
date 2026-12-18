@@ -1,6 +1,6 @@
 {
   "name": "root-client",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "productName": "Root Client",
   "description": "Root Client - Launcher Root RP",
   "author": "Root RP",
@@ -25,12 +25,12 @@
     "node": "20.x.x"
   },
   "dependencies": {
-    "@electron/remote": "^2.1.2",
-    "adm-zip": "^0.5.16",
+    "@electron/remote": "^2.1.4",
+    "adm-zip": "^0.6.1",
     "discord-rpc-patch": "^4.0.1",
     "ejs": "^3.1.10",
     "ejs-electron": "^3.0.0",
-    "electron-updater": "^6.3.9",
+    "electron-updater": "^6.8.11",
     "fs-extra": "^11.1.1",
     "github-syntax-dark": "^0.5.0",
     "got": "^11.8.5",
@@ -43,8 +43,8 @@
     "toml": "^3.0.0"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^8.57.1",
     "patch-package": "^8.0.1"
   },

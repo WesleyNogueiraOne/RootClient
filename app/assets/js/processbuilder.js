@@ -389,11 +389,13 @@ class ProcessBuilder {
         child.stdout.setEncoding('utf8')
         child.stderr.setEncoding('utf8')
 
+        // eco do log do jogo no console só com o DevTools aberto (flag em uicore.js)
         child.stdout.on('data', (data) => {
+            if(!globalThis.rcDevtoolsOpen) return
             data.trim().split('\n').forEach(x => console.log(`\x1b[32m[Minecraft]\x1b[0m ${x}`))
-            
         })
         child.stderr.on('data', (data) => {
+            if(!globalThis.rcDevtoolsOpen) return
             data.trim().split('\n').forEach(x => console.log(`\x1b[31m[Minecraft]\x1b[0m ${x}`))
         })
         child.on('close', (code, signal) => {
