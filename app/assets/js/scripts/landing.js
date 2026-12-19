@@ -191,6 +191,7 @@ function updateSelectedServer(serv){
 //   "shortName": "Staff"                  rótulo do chip (padrão: o que vem depois de " · " no name)
 //   "access": ["APOIADOR"]                quem abre o portal (conta vinculada ao site, /api/launcher/me):
 //                                           "APOIADOR" = qualquer nível de apoio (ou cargo SUPPORTER)
+//                                           "APOIADOR:3" = apoiador do nível 3 (Muda) pra cima
 //                                           "STAFF"    = cargo MANAGER/ADMIN/OWNER ou cargo da staff no Discord
 //                                           ou um role / staffTitle exato. Staff abre todos os portais.
 //                                         Sem "access", todos veem.
@@ -213,18 +214,41 @@ function rcIsSupporter(me) {
     return !!me && (me.tier != null || me.role === 'SUPPORTER')
 }
 
+// Níveis de apoio do site (src/lib/tiers.ts), na ordem do rank.
+const RC_TIER_NAMES = ['Semente', 'Broto', 'Muda', 'Raiz', 'Raiz Profunda', 'Caule', 'Tronco', 'Ramo', 'Copa', 'Arvoredo', 'Bosque', 'Guardião do Bosque', 'Coração da Floresta', 'Árvore-Mãe']
+
+/** Menor nível exigido pelo portal: 0 = qualquer apoiador, null = o portal não abre pra apoiadores. */
+function rcPortalMinTier(raw) {
+    if(!Array.isArray(raw.access)) return null
+    let min = null
+    for(const a of raw.access) {
+        const m = /^APOIADOR(?::(\d+))?$/.exec(String(a))
+        if(!m) continue
+        const r = m[1] ? Number(m[1]) : 0
+        if(min == null || r < min) min = r
+    }
+    return min
+}
+
+function rcSupporterAllowed(raw, me) {
+    const min = rcPortalMinTier(raw)
+    if(min == null || !rcIsSupporter(me)) return false
+    if(min <= 1) return true
+    return me.tier != null && Number(me.tier.rank) >= min
+}
+
 function rcPortalAllowed(raw) {
     if(!Array.isArray(raw.access) || raw.access.length === 0) return true
     if(!rcMe) return false
     if(rcIsStaff(rcMe)) return true
-    return (raw.access.includes('APOIADOR') && rcIsSupporter(rcMe))
+    return rcSupporterAllowed(raw, rcMe)
         || raw.access.includes(rcMe.role)
         || (rcMe.staffTitle != null && raw.access.includes(rcMe.staffTitle))
 }
 
 /** Portal só da staff (o chip ganha o selo de restrito). */
 function rcPortalStaffOnly(raw) {
-    return Array.isArray(raw.access) && raw.access.length > 0 && !raw.access.includes('APOIADOR')
+    return Array.isArray(raw.access) && raw.access.length > 0 && rcPortalMinTier(raw) == null
 }
 
 /** Servidores que este jogador pode abrir. O selecionado sempre entra, pra ninguém ficar preso. */
@@ -261,8 +285,15 @@ async function rcEnsureAccess(raw) {
         rcShowGazetaTab('tickets')
     } else if(rcPortalStaffOnly(raw)) {
         window.rcToast && window.rcToast('Portal da staff', 'Esta versão é só para a staff.', '◆', 4000)
+    } else if(rcPortalMinTier(raw) > 1 && rcIsSupporter(rcMe)) {
+        const need = RC_TIER_NAMES[rcPortalMinTier(raw) - 1] || ('nível ' + rcPortalMinTier(raw))
+        const cur = rcMe.tier && rcMe.tier.name ? ' Seu nível hoje é ' + rcMe.tier.name + '.' : ''
+        window.rcToast && window.rcToast('Só a partir do nível ' + need, 'Nesta fase o Root RP está aberto para apoiadores a partir do nível ' + need + '.' + cur + ' Suba de nível no site e volte aqui: o acesso libera na hora.', '◆', 8000)
+        shell.openExternal('https://rootrp.com.br/apoiar')
     } else {
-        window.rcToast && window.rcToast('Só para apoiadores', 'Nesta fase o Root RP está aberto só para apoiadores. Apoie no site e volte aqui: o acesso libera na hora.', '◆', 7000)
+        const min = rcPortalMinTier(raw)
+        const txt = min > 1 ? 'apoiadores a partir do nível ' + (RC_TIER_NAMES[min - 1] || min) : 'apoiadores'
+        window.rcToast && window.rcToast('Só para apoiadores', 'Nesta fase o Root RP está aberto só para ' + txt + '. Apoie no site e volte aqui: o acesso libera na hora.', '◆', 7000)
         shell.openExternal('https://rootrp.com.br/apoiar')
     }
     return false
